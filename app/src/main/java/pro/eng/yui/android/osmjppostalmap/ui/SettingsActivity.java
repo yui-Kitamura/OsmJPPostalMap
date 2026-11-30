@@ -1,5 +1,8 @@
 package pro.eng.yui.android.osmjppostalmap.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -13,6 +16,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -161,6 +165,14 @@ public class SettingsActivity extends AppCompatActivity {
                 BuildConfig.VERSION_CODE, 
                 BuildConfig.GIT_COMMIT_HASH);
         appVersionInfo.setText("OSM JP Postal Map " + versionInfo);
+        findViewById(R.id.btn_copy_app_info).setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText(
+                    getString(R.string.settings_app_info_title), appVersionInfo.getText()));
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(this, R.string.settings_app_info_copied, Toast.LENGTH_SHORT).show();
+            }
+        });
 
         // 認可コードの処理
         handleIntent(getIntent(), loginStatus, btnLogin, btnUserPage, btnLogout);

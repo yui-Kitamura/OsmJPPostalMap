@@ -85,8 +85,8 @@ public class PoiDetailsDialog {
                 ScheduleParser.Amenity.POST_BOX;
         boolean isPostBox = (amenity == ScheduleParser.Amenity.POST_BOX);
         
-        View titleView = LayoutInflater.from(context).inflate(R.layout.dialog_poi_details_title, null);
-        TextView titleText = titleView.findViewById(R.id.dialog_title_text);
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_poi_details, null);
+        TextView titleText = view.findViewById(R.id.dialog_title_text);
         
         String name = poi.getTag("name");
         String reading = Util.getKana(poi);
@@ -98,7 +98,7 @@ public class PoiDetailsDialog {
             titleText.setText(name);
         }
         
-        ImageButton openOsmButton = titleView.findViewById(R.id.dialog_open_osm);
+        ImageButton openOsmButton = view.findViewById(R.id.dialog_open_osm);
 
         openOsmButton.setOnClickListener(v -> {
             String type = poi.getType(); // node or way
@@ -108,9 +108,6 @@ public class PoiDetailsDialog {
             context.startActivity(intent);
         });
 
-        builder.setCustomTitle(titleView);
-        
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_poi_details, null);
         statusText = view.findViewById(R.id.dialog_status);
         nextEventText = view.findViewById(R.id.dialog_next_event);
         table = view.findViewById(R.id.dialog_weekly_table);

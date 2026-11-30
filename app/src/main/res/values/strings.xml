@@ -59,6 +59,9 @@
     <string name="settings_theme_light">ライト</string>
     <string name="settings_theme_system">システム</string>
     <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_app_info_title">アプリ情報</string>
+    <string name="settings_copy_app_info">コピー</string>
+    <string name="settings_app_info_copied">アプリ情報をコピーしました</string>
     <string name="edit">編集</string>
     <string name="btn_close">閉じる</string>
     <string name="title_data_refresh">データの更新</string>
