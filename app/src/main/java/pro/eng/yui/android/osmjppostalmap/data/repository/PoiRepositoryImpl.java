@@ -1058,14 +1058,13 @@ public class PoiRepositoryImpl implements PoiRepository {
         runOnExecutor("修正を送信中", () -> {
             if (!requireValidatedInternet(callback)) return;
 
-            // 編集対象がポストまたは郵便局で、operatorが未設定なら「日本郵便」を補完する
+            // 日本郵便のポストまたは郵便局に不足しているoperatorタグを補完する
             OsmPoi targetPoi = poi;
-            String amenity = poi.getTag("amenity");
-            if (("post_box".equals(amenity) || "post_office".equals(amenity))
-                    && (poi.getTag("operator") == null || poi.getTag("operator").isEmpty())) {
-                Map<String, String> newTags = new HashMap<>(poi.getTags());
-                newTags.put("operator", "日本郵便");
-                newTags.put("operator:wikidata", "Q11509260");
+            Map<String, String> newTags = JapanPostOperatorTags.forExistingPoi(poi.getTags());
+            Map<String, String> originalTags = poi.getTags() == null
+                    ? Collections.emptyMap()
+                    : poi.getTags();
+            if (!newTags.equals(originalTags)) {
                 targetPoi = new OsmPoi(
                         poi.getId(),
                         poi.getLat(),
@@ -1125,13 +1124,8 @@ public class PoiRepositoryImpl implements PoiRepository {
                 long csId = JpPostalUtil.callOsmCreateChangeset(accessToken, createInfo).join();
                 ChangeSetInfo csIdInfo = new ChangeSetInfo(csId);
 
-                Map<String, String> poiTags = new HashMap<>();
-                if (additionalTags != null) {
-                    poiTags.putAll(additionalTags);
-                }
+                Map<String, String> poiTags = JapanPostOperatorTags.forNewPostBox(additionalTags);
                 poiTags.put("amenity", "post_box");
-                poiTags.put("operator", "日本郵便");
-                poiTags.put("operator:wikidata", "Q11509260");
                 if ("柱上箱型".equals(shape)) {
                     poiTags.put("support", "pole");
                     poiTags.put("post_box:type", "lamp");
