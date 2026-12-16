@@ -445,14 +445,13 @@ public class EditPoiActivity extends AppCompatActivity {
             if (!canSummarizeOpeningHours()) {
                 new AlertDialog.Builder(this)
                     .setTitle("まとめられません")
-                    .setMessage("平日の営業時間が曜日ごとに異なります。内容を一致させてからまとめてください。")
-                    .setPositiveButton(android.R.string.ok, null)
+                    .setMessage("月曜の値で平日の営業時間を揃えますか？")
+                    .setNegativeButton("戻って修正する", null)
+                    .setPositiveButton("月曜の値で平日を揃える", (dialog, which) -> summarizeOpeningHours(true))
                     .show();
                 return;
             }
-            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
-                      editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff);
-            setOhExpanded(false);
+            summarizeOpeningHours(false);
         } else {
             copyOhRow(editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff,
                       editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff);
@@ -466,6 +465,22 @@ public class EditPoiActivity extends AppCompatActivity {
                       editOhFrOpen, editOhFrClose, editOhFrBreakStart, editOhFrBreakEnd, checkOhFrOff);
             setOhExpanded(true);
         }
+    }
+
+    private void summarizeOpeningHours(boolean alignWeekdaysToMonday) {
+        if (alignWeekdaysToMonday) {
+            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                      editOhTuOpen, editOhTuClose, editOhTuBreakStart, editOhTuBreakEnd, checkOhTuOff);
+            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                      editOhWeOpen, editOhWeClose, editOhWeBreakStart, editOhWeBreakEnd, checkOhWeOff);
+            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                      editOhThOpen, editOhThClose, editOhThBreakStart, editOhThBreakEnd, checkOhThOff);
+            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                      editOhFrOpen, editOhFrClose, editOhFrBreakStart, editOhFrBreakEnd, checkOhFrOff);
+        }
+        copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                  editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff);
+        setOhExpanded(false);
     }
 
     private void setOhExpanded(boolean expanded) {

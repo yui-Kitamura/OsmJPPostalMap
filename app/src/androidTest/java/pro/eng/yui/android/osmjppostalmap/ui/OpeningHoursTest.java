@@ -1,11 +1,16 @@
 package pro.eng.yui.android.osmjppostalmap.ui;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 import pro.eng.yui.android.osmjppostalmap.R;
 
@@ -14,6 +19,8 @@ import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isChecked;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isNotChecked;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
@@ -34,20 +41,35 @@ public class OpeningHoursTest {
         onView(withId(R.id.btn_toggle_oh_expansion)).perform(scrollTo(), click());
     }
 
+    private void captureScreenshot(String filename) throws Exception {
+        Bitmap screenshot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+        File screenshotFile = new File(ApplicationProvider.getApplicationContext().getExternalFilesDir(null), filename);
+        try (FileOutputStream output = new FileOutputStream(screenshotFile)) {
+            screenshot.compress(Bitmap.CompressFormat.PNG, 100, output);
+        }
+        screenshot.recycle();
+    }
+
     @Test
-    public void restoreDifferentWeekdaysAndPreventLoss() {
+    public void chooseHowToResolveDifferentWeekdays() throws Exception {
         try (ActivityScenario<EditPoiActivity> scenario = launch("Mo-We,Fr 09:00-17:00; Th,Sa-Su,PH off")) {
             onView(withId(R.id.check_oh_th_off)).perform(scrollTo()).check(matches(isChecked()));
             onView(withId(R.id.check_oh_ph_off)).perform(scrollTo()).check(matches(isChecked()));
             onView(withId(R.id.edit_oh_fr_close)).check(matches(withText("17:00")));
             toggle();
             onView(withText("まとめられません")).check(matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
-            onView(withId(android.R.id.button1)).perform(click());
+            onView(withText("戻って修正する")).check(matches(isDisplayed()));
+            onView(withText("月曜の値で平日を揃える")).check(matches(isDisplayed()));
+            captureScreenshot("weekday-hours-choice.png");
+            onView(withText("戻って修正する")).perform(click());
             onView(withId(R.id.check_oh_th_off)).check(matches(isChecked()));
-            onView(withId(R.id.btn_oh_we_to_th)).perform(scrollTo(), click());
             toggle();
+            onView(withText("月曜の値で平日を揃える")).perform(click());
             onView(withId(R.id.edit_oh_wd_open)).perform(scrollTo()).check(matches(withText("09:00")));
             onView(withId(R.id.check_oh_sa_off)).check(matches(isChecked()));
+            toggle();
+            onView(withId(R.id.check_oh_th_off)).perform(scrollTo()).check(matches(isNotChecked()));
+            onView(withId(R.id.edit_oh_th_close)).check(matches(withText("17:00")));
         }
     }
 
