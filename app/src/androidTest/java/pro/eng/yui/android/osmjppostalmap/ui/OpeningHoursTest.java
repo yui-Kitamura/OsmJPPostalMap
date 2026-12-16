@@ -1,7 +1,12 @@
 package pro.eng.yui.android.osmjppostalmap.ui;
 
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -9,8 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 
-import java.io.File;
-import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 import pro.eng.yui.android.osmjppostalmap.R;
 
@@ -43,8 +47,16 @@ public class OpeningHoursTest {
 
     private void captureScreenshot(String filename) throws Exception {
         Bitmap screenshot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
-        File screenshotFile = new File(ApplicationProvider.getApplicationContext().getExternalFilesDir(null), filename);
-        try (FileOutputStream output = new FileOutputStream(screenshotFile)) {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, filename);
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/OsmJPPostalMap");
+        Uri screenshotUri = ApplicationProvider.getApplicationContext().getContentResolver()
+                .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        if (screenshotUri == null) throw new IllegalStateException("Failed to create screenshot file");
+        try (OutputStream output = ApplicationProvider.getApplicationContext().getContentResolver()
+                .openOutputStream(screenshotUri)) {
+            if (output == null) throw new IllegalStateException("Failed to open screenshot file");
             screenshot.compress(Bitmap.CompressFormat.PNG, 100, output);
         }
         screenshot.recycle();
@@ -83,6 +95,17 @@ public class OpeningHoursTest {
             onView(withId(android.R.id.button3)).perform(click());
             onView(withId(R.id.check_oh_th_off)).perform(scrollTo()).check(matches(isChecked()));
             onView(withId(R.id.check_oh_ph_off)).check(matches(isChecked()));
+        }
+    }
+
+    @Test
+    public void captureOpeningHoursScreen() throws Exception {
+        try (ActivityScenario<EditPoiActivity> scenario = launch("Mo-We,Fr 09:00-17:00; Th,Sa-Su,PH off")) {
+            onView(withId(R.id.edit_oh_th_open)).check(matches(isDisplayed()));
+            int nightMode = ApplicationProvider.getApplicationContext().getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK;
+            captureScreenshot(nightMode == Configuration.UI_MODE_NIGHT_YES
+                    ? "opening-hours-dark.png" : "opening-hours-light.png");
         }
     }
 }
