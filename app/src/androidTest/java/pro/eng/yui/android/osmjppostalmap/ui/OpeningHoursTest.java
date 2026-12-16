@@ -89,12 +89,33 @@ public class OpeningHoursTest {
     public void expandBreakTimesAndRetainEdits() {
         try (ActivityScenario<EditPoiActivity> scenario = launch("Mo-Fr 09:00-12:00,13:00-17:00; Sa-Su,PH off")) {
             toggle();
+            onView(withId(R.id.edit_oh_th_open)).check(matches(withText("09:00")));
+            onView(withId(R.id.edit_oh_th_close)).check(matches(withText("17:00")));
+            onView(withId(R.id.edit_oh_th_break_start)).check(matches(withText("12:00")));
+            onView(withId(R.id.edit_oh_th_break_end)).check(matches(withText("13:00")));
             onView(withId(R.id.edit_oh_fr_break_end)).perform(scrollTo()).check(matches(withText("13:00")));
             onView(withId(R.id.check_oh_th_off)).perform(scrollTo(), click());
+            onView(withId(R.id.edit_oh_th_open)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_close)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_start)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_end)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_fr_open)).check(matches(withText("09:00")));
+            onView(withId(R.id.edit_oh_fr_close)).check(matches(withText("17:00")));
+            onView(withId(R.id.edit_oh_fr_break_start)).check(matches(withText("12:00")));
+            onView(withId(R.id.edit_oh_fr_break_end)).check(matches(withText("13:00")));
             scenario.recreate();
             onView(withId(android.R.id.button3)).perform(click());
             onView(withId(R.id.check_oh_th_off)).perform(scrollTo()).check(matches(isChecked()));
+            onView(withId(R.id.edit_oh_th_open)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_close)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_start)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_end)).check(matches(withText("")));
             onView(withId(R.id.check_oh_ph_off)).check(matches(isChecked()));
+            onView(withId(R.id.check_oh_th_off)).perform(click());
+            onView(withId(R.id.edit_oh_th_open)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_close)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_start)).check(matches(withText("")));
+            onView(withId(R.id.edit_oh_th_break_end)).check(matches(withText("")));
         }
     }
 
