@@ -99,6 +99,7 @@ public class EditPoiActivity extends AppCompatActivity {
     private android.widget.CheckBox checkLsWdOff, checkLsMoOff, checkLsTuOff, checkLsWeOff, checkLsThOff, checkLsFrOff, checkLsSaOff, checkLsPhOff;
     private android.widget.CheckBox checkColWdOff, checkColMoOff, checkColTuOff, checkColWeOff, checkColThOff, checkColFrOff, checkColSaOff, checkColPhOff;
     private Button btnToggleColExpansion;
+    private Button btnToggleOhExpansion;
     private boolean isOhExpanded = false;
     private boolean isLsExpanded = false;
     private boolean isColExpanded = false;
@@ -440,21 +441,19 @@ public class EditPoiActivity extends AppCompatActivity {
     }
 
     private void toggleOhExpansion() {
-        isOhExpanded = !isOhExpanded;
-        int visibility = isOhExpanded ? View.VISIBLE : View.GONE;
-        findViewById(R.id.row_oh_mo).setVisibility(visibility);
-        findViewById(R.id.row_oh_tu).setVisibility(visibility);
-        findViewById(R.id.row_oh_we).setVisibility(visibility);
-        findViewById(R.id.row_oh_th).setVisibility(visibility);
-        findViewById(R.id.row_oh_fr).setVisibility(visibility);
-        
-        // 展開時は「平日」行を隠すか、グレーアウトするか、そのままにするか。
-        // 要求は「平日(1行目、セル結合) 各曜日(2行/列目)」なので、縦並びの場合は
-        // 平日が親で、子が月〜金という見栄えにする。
-        findViewById(R.id.row_oh_wd).setAlpha(isOhExpanded ? 0.5f : 1.0f);
-        // 値の同期は行わない（ユーザーが個別に編集するため）。
-        // ただし、展開した瞬間に平日の値を月〜金にコピーするのは親切かもしれない。
         if (isOhExpanded) {
+            if (!canSummarizeOpeningHours()) {
+                new AlertDialog.Builder(this)
+                    .setTitle("まとめられません")
+                    .setMessage("平日の営業時間が曜日ごとに異なります。内容を一致させてからまとめてください。")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+                return;
+            }
+            copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff,
+                      editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff);
+            setOhExpanded(false);
+        } else {
             copyOhRow(editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff,
                       editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff);
             copyOhRow(editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff,
@@ -465,7 +464,54 @@ public class EditPoiActivity extends AppCompatActivity {
                       editOhThOpen, editOhThClose, editOhThBreakStart, editOhThBreakEnd, checkOhThOff);
             copyOhRow(editOhWdOpen, editOhWdClose, editOhWdBreakStart, editOhWdBreakEnd, checkOhWdOff,
                       editOhFrOpen, editOhFrClose, editOhFrBreakStart, editOhFrBreakEnd, checkOhFrOff);
+            setOhExpanded(true);
         }
+    }
+
+    private void setOhExpanded(boolean expanded) {
+        isOhExpanded = expanded;
+        int visibility = expanded ? View.VISIBLE : View.GONE;
+        findViewById(R.id.row_oh_mo).setVisibility(visibility);
+        findViewById(R.id.row_oh_tu).setVisibility(visibility);
+        findViewById(R.id.row_oh_we).setVisibility(visibility);
+        findViewById(R.id.row_oh_th).setVisibility(visibility);
+        findViewById(R.id.row_oh_fr).setVisibility(visibility);
+        findViewById(R.id.row_oh_wd).setVisibility(expanded ? View.GONE : View.VISIBLE);
+        findViewById(R.id.btn_oh_copy_to_sa).setVisibility(expanded ? View.GONE : View.VISIBLE);
+        btnToggleOhExpansion.setText(expanded ? "平日をまとめる" : "平日を詳細入力する");
+    }
+
+    private boolean canSummarizeOpeningHours() {
+        EditText[][] editors = {
+            {editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd},
+            {editOhTuOpen, editOhTuClose, editOhTuBreakStart, editOhTuBreakEnd},
+            {editOhWeOpen, editOhWeClose, editOhWeBreakStart, editOhWeBreakEnd},
+            {editOhThOpen, editOhThClose, editOhThBreakStart, editOhThBreakEnd},
+            {editOhFrOpen, editOhFrClose, editOhFrBreakStart, editOhFrBreakEnd}
+        };
+        android.widget.CheckBox[] checks = {checkOhMoOff, checkOhTuOff, checkOhWeOff, checkOhThOff, checkOhFrOff};
+
+        for (int day = 1; day < editors.length; day++) {
+            if (checks[day].isChecked() != checks[0].isChecked()) return false;
+            for (int field = 0; field < editors[day].length; field++) {
+                if (!editors[day][field].getText().toString().equals(editors[0][field].getText().toString())) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("ohExpanded", isOhExpanded);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        setOhExpanded(savedInstanceState.getBoolean("ohExpanded", isOhExpanded));
     }
 
     private void toggleLsExpansion() {
@@ -824,6 +870,8 @@ public class EditPoiActivity extends AppCompatActivity {
         checkOhSaOff = findViewById(R.id.check_oh_sa_off);
         checkOhPhOff = findViewById(R.id.check_oh_ph_off);
 
+        btnToggleOhExpansion = findViewById(R.id.btn_toggle_oh_expansion);
+        btnToggleOhExpansion.setOnClickListener(v -> toggleOhExpansion());
         findViewById(R.id.label_oh_wd).setOnClickListener(v -> toggleOhExpansion());
         findViewById(R.id.btn_oh_mo_to_tu).setOnClickListener(v -> copyOhRow(editOhMoOpen, editOhMoClose, editOhMoBreakStart, editOhMoBreakEnd, checkOhMoOff, editOhTuOpen, editOhTuClose, editOhTuBreakStart, editOhTuBreakEnd, checkOhTuOff));
         findViewById(R.id.btn_oh_tu_to_we).setOnClickListener(v -> copyOhRow(editOhTuOpen, editOhTuClose, editOhTuBreakStart, editOhTuBreakEnd, checkOhTuOff, editOhWeOpen, editOhWeClose, editOhWeBreakStart, editOhWeBreakEnd, checkOhWeOff));
@@ -2178,10 +2226,7 @@ public class EditPoiActivity extends AppCompatActivity {
                 }
             }
 
-            if (!isSame) {
-                isOhExpanded = true;
-                toggleOhExpansion();
-            }
+            setOhExpanded(!isSame);
 
             Days[] dayGroups = {
                 Days.MONDAY, Days.TUESDAY, Days.WEDNESDAY, Days.THURSDAY, Days.FRIDAY,

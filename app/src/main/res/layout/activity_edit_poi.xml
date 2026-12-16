@@ -158,10 +158,19 @@
             android:orientation="vertical"
             android:visibility="gone">
 
+            <Button
+                android:id="@+id/btn_toggle_oh_expansion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="平日を詳細入力する"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_marginBottom="4dp" />
+
             <TableLayout
                 android:id="@+id/table_opening_hours"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:shrinkColumns="1,2,3"
                 android:stretchColumns="1,2,3"
                 android:layout_marginBottom="8dp"
                 android:padding="0.5dp"
@@ -197,9 +206,9 @@
                     <CheckBox android:id="@+id/check_oh_mo_off" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:minHeight="0dp" android:minWidth="0dp"/>
                 </TableRow>
                 <TableRow android:id="@+id/row_oh_tu" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical">
-                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="match_parent" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
+                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="wrap_content" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="火曜" android:textStyle="bold" android:padding="1dp" android:textSize="10sp" android:gravity="center"/>
-                        <Button android:id="@+id/btn_oh_mo_to_tu" android:layout_width="wrap_content" android:layout_height="24dp" android:text="月曜コピー" android:textSize="7sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton" app:backgroundTint="@null"/>
+                        <Button android:id="@+id/btn_oh_mo_to_tu" android:layout_width="wrap_content" android:layout_height="32dp" android:text="月曜コピー" android:textSize="10sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton"/>
                     </LinearLayout>
                     <EditText android:id="@+id/edit_oh_tu_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
                     <EditText android:id="@+id/edit_oh_tu_close" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
@@ -211,9 +220,9 @@
                     <CheckBox android:id="@+id/check_oh_tu_off" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:minHeight="0dp" android:minWidth="0dp"/>
                 </TableRow>
                 <TableRow android:id="@+id/row_oh_we" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical">
-                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="match_parent" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
+                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="wrap_content" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="水曜" android:textStyle="bold" android:padding="1dp" android:textSize="10sp" android:gravity="center"/>
-                        <Button android:id="@+id/btn_oh_tu_to_we" android:layout_width="wrap_content" android:layout_height="24dp" android:text="火曜コピー" android:textSize="7sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton" app:backgroundTint="@null"/>
+                        <Button android:id="@+id/btn_oh_tu_to_we" android:layout_width="wrap_content" android:layout_height="32dp" android:text="火曜コピー" android:textSize="10sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton"/>
                     </LinearLayout>
                     <EditText android:id="@+id/edit_oh_we_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
                     <EditText android:id="@+id/edit_oh_we_close" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
@@ -225,9 +234,9 @@
                     <CheckBox android:id="@+id/check_oh_we_off" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:minHeight="0dp" android:minWidth="0dp"/>
                 </TableRow>
                 <TableRow android:id="@+id/row_oh_th" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical">
-                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="match_parent" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
+                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="wrap_content" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="木曜" android:textStyle="bold" android:padding="1dp" android:textSize="10sp" android:gravity="center"/>
-                        <Button android:id="@+id/btn_oh_we_to_th" android:layout_width="wrap_content" android:layout_height="24dp" android:text="水曜コピー" android:textSize="7sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton" app:backgroundTint="@null"/>
+                        <Button android:id="@+id/btn_oh_we_to_th" android:layout_width="wrap_content" android:layout_height="32dp" android:text="水曜コピー" android:textSize="10sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton"/>
                     </LinearLayout>
                     <EditText android:id="@+id/edit_oh_th_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
                     <EditText android:id="@+id/edit_oh_th_close" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
@@ -239,9 +248,9 @@
                     <CheckBox android:id="@+id/check_oh_th_off" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:minHeight="0dp" android:minWidth="0dp"/>
                 </TableRow>
                 <TableRow android:id="@+id/row_oh_fr" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical">
-                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="match_parent" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
+                    <LinearLayout android:layout_width="wrap_content" android:orientation="vertical" android:layout_height="wrap_content" android:background="@drawable/bg_cell_header" android:layout_margin="0.5dp" android:gravity="center">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="金曜" android:textStyle="bold" android:padding="1dp" android:textSize="10sp" android:gravity="center"/>
-                        <Button android:id="@+id/btn_oh_th_to_fr" android:layout_width="wrap_content" android:layout_height="24dp" android:text="木曜コピー" android:textSize="7sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton" app:backgroundTint="@null"/>
+                        <Button android:id="@+id/btn_oh_th_to_fr" android:layout_width="wrap_content" android:layout_height="32dp" android:text="木曜コピー" android:textSize="10sp" android:padding="0dp" style="@style/Widget.MaterialComponents.Button.TextButton"/>
                     </LinearLayout>
                     <EditText android:id="@+id/edit_oh_fr_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
                     <EditText android:id="@+id/edit_oh_fr_close" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="--:--" android:inputType="time" android:background="@drawable/bg_edit_time_cell" android:padding="2dp" android:textSize="18sp" android:gravity="center" android:layout_margin="0.5dp"/>
