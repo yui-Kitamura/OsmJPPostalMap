@@ -985,6 +985,11 @@ public class EditPoiActivity extends AppCompatActivity {
             } else {
                 rowEditors = new EditText[]{editLsPhOpen, editLsPhClose, editLsPhBreakStart, editLsPhBreakEnd};
             }
+            if (isChecked) {
+                for (EditText et : rowEditors) {
+                    et.setText("");
+                }
+            }
             for (EditText et : rowEditors) {
                 et.setEnabled(!isChecked);
                 et.setAlpha(isChecked ? 0.5f : 1.0f);
