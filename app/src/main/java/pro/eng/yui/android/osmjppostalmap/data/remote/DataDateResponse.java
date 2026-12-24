@@ -1,6 +1,10 @@
 package pro.eng.yui.android.osmjppostalmap.data.remote;
 
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class DataDateResponse {
     private String lastUpdated;
@@ -33,6 +37,19 @@ public class DataDateResponse {
             }
         }
         return null;
+    }
+
+    public Date getLastModifiedDate(String prefectureName, String subAreaName) {
+        String lastModified = getLastModified(prefectureName, subAreaName);
+        if (lastModified == null || lastModified.isEmpty()) {
+            return null;
+        }
+
+        SimpleDateFormat format = new SimpleDateFormat("yyyy/MM/dd'T'HH:mm:ss", Locale.JAPAN);
+        format.setLenient(false);
+        ParsePosition position = new ParsePosition(0);
+        Date date = format.parse(lastModified, position);
+        return date != null && position.getIndex() == lastModified.length() ? date : null;
     }
 
     private boolean hasLastModified(PrefectureDate date) {

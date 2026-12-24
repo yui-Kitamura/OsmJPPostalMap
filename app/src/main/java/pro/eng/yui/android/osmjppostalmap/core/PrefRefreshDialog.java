@@ -21,7 +21,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.json.JSONObject;
 
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -243,7 +242,7 @@ public class PrefRefreshDialog {
                                 if (pi.subs.isEmpty()) {
                                     PrefMeta meta = savedMap.get(pi.name);
                                     if (meta == null) meta = new PrefMeta(pi.code, pi.name, 0);
-                                    Date sourceUpdatedAt = parseRemoteDate(remoteData, pi.name, null, sdf);
+                                    Date sourceUpdatedAt = remoteData == null ? null : remoteData.getLastModifiedDate(pi.name, null);
                                     boolean isSaved = savedMap.containsKey(pi.name);
                                     boolean hasUpdate = isSaved && sourceUpdatedAt != null && meta.getLastUpdated() < sourceUpdatedAt.getTime();
                                     container.addView(buildRow(context, viewModel, meta, sdf, sourceUpdatedAt, hasUpdate, isSaved, isCurrent));
@@ -361,7 +360,7 @@ public class PrefRefreshDialog {
             }
         }
         PrefMeta parentMeta = new PrefMeta(pi.code, pi.name, lastUpdated);
-        Date sourceUpdatedAt = parseRemoteDate(remoteData, pi.name, null, sdf);
+        Date sourceUpdatedAt = remoteData == null ? null : remoteData.getLastModifiedDate(pi.name, null);
         boolean hasUpdate = anySaved && sourceUpdatedAt != null && parentMeta.getLastUpdated() < sourceUpdatedAt.getTime();
 
         if (pi.subs.isEmpty()) {
@@ -418,7 +417,7 @@ public class PrefRefreshDialog {
             if (meta == null) meta = new PrefMeta(pi.code, pi.name, sub.name, 0);
 
             boolean isSaved = savedMap.containsKey(key);
-            Date subSourceUpdatedAt = parseRemoteDate(remoteData, pi.name, sub.name, sdf);
+            Date subSourceUpdatedAt = remoteData == null ? null : remoteData.getLastModifiedDate(pi.name, sub.name);
             boolean subHasUpdate = isSaved && subSourceUpdatedAt != null && meta.getLastUpdated() < subSourceUpdatedAt.getTime();
             boolean isSubCurrent = isCurrent && sub.name.equals(currentSub);
 
@@ -428,21 +427,6 @@ public class PrefRefreshDialog {
         root.addView(parentRow);
         root.addView(subContainer);
         return root;
-    }
-
-    private static Date parseRemoteDate(DataDateResponse remoteData, String prefName, String subName, SimpleDateFormat sdf) {
-        if (remoteData == null) {
-            return null;
-        }
-        String lastModified = remoteData.getLastModified(prefName, subName);
-        if (lastModified == null) {
-            return null;
-        }
-        try {
-            return sdf.parse(lastModified);
-        } catch (ParseException ignored) {
-            return null;
-        }
     }
 
     private static View buildRow(Context context, MainViewModel viewModel, PrefMeta meta,
