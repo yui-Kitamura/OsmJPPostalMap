@@ -727,18 +727,16 @@ public class PoiRepositoryImpl implements PoiRepository {
 
         // 鮮度チェック (data.json との比較)
         DataDateResponse remote = lastDataDateResponse;
-        if (remote != null && remote.getPrefectures() != null) {
-            for (DataDateResponse.PrefectureDate pd : remote.getPrefectures()) {
-                if (pd.getName().equals(prefName)) {
-                    try {
-                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy/MM/dd'T'HH:mm:ss", Locale.JAPAN);
-                        Date remoteDate = sdf.parse(pd.getLastModified());
-                        if (remoteDate != null && meta.getLastUpdated() < remoteDate.getTime()) {
-                            return true; // 更新あり
-                        }
-                    } catch (Exception ignored) {
+        if (remote != null) {
+            String lastModified = remote.getLastModified(prefName, subName);
+            if (lastModified != null) {
+                try {
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy/MM/dd'T'HH:mm:ss", Locale.JAPAN);
+                    Date remoteDate = sdf.parse(lastModified);
+                    if (remoteDate != null && meta.getLastUpdated() < remoteDate.getTime()) {
+                        return true; // 更新あり
                     }
-                    return false; // 一致したが更新不要
+                } catch (Exception ignored) {
                 }
             }
         }

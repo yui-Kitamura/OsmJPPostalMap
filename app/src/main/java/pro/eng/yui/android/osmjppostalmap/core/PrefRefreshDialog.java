@@ -141,20 +141,7 @@ public class PrefRefreshDialog {
                 Map<String, Integer> allPrefCodes = (Map<String, Integer>) data[2];
                 Map<String, Map<String, Integer>> allSubCodes = (Map<String, Map<String, Integer>>) data[3];
 
-                Map<String, Date> remoteDates = new HashMap<>();
                 DataDateResponse remoteData = viewModel.getDataDate().getValue();
-                SimpleDateFormat remoteSdf = new SimpleDateFormat("yyyy/MM/dd'T'HH:mm:ss", Locale.JAPAN);
-                if (remoteData != null && remoteData.getPrefectures() != null) {
-                    for (DataDateResponse.PrefectureDate pd : remoteData.getPrefectures()) {
-                        try {
-                            Date date = remoteSdf.parse(pd.getLastModified());
-                            if (date != null) {
-                                remoteDates.put(pd.getName(), date);
-                            }
-                        } catch (ParseException ignored) {
-                        }
-                    }
-                }
 
                 List<PrefInfo> allItems = new ArrayList<>();
                 java.util.Set<String> processedPrefs = new java.util.HashSet<>();
@@ -237,11 +224,11 @@ public class PrefRefreshDialog {
                     e.printStackTrace();
                 }
 
-                return new Object[]{allItems, savedMap, remoteDates};
+                return new Object[]{allItems, savedMap, remoteData};
             }).thenAccept(result -> {
                 List<PrefInfo> allItems = (List<PrefInfo>) result[0];
                 Map<String, PrefMeta> savedMap = (Map<String, PrefMeta>) result[1];
-                Map<String, Date> remoteDates = (Map<String, Date>) result[2];
+                DataDateResponse remoteData = (DataDateResponse) result[2];
 
                 if (context instanceof AppCompatActivity) {
                     ((AppCompatActivity) context).runOnUiThread(() -> {
@@ -256,12 +243,12 @@ public class PrefRefreshDialog {
                                 if (pi.subs.isEmpty()) {
                                     PrefMeta meta = savedMap.get(pi.name);
                                     if (meta == null) meta = new PrefMeta(pi.code, pi.name, 0);
-                                    Date sourceUpdatedAt = remoteDates.get(pi.name);
+                                    Date sourceUpdatedAt = parseRemoteDate(remoteData, pi.name, null, sdf);
                                     boolean isSaved = savedMap.containsKey(pi.name);
                                     boolean hasUpdate = isSaved && sourceUpdatedAt != null && meta.getLastUpdated() < sourceUpdatedAt.getTime();
                                     container.addView(buildRow(context, viewModel, meta, sdf, sourceUpdatedAt, hasUpdate, isSaved, isCurrent));
                                 } else {
-                                    container.addView(buildHierarchyRow(context, viewModel, pi, savedMap, remoteDates, sdf, isCurrent, effectiveSub));
+                                    container.addView(buildHierarchyRow(context, viewModel, pi, savedMap, remoteData, sdf, isCurrent, effectiveSub));
                                 }
                             }
                         }
@@ -355,7 +342,7 @@ public class PrefRefreshDialog {
     }
 
     private static View buildHierarchyRow(Context context, MainViewModel viewModel, PrefInfo pi,
-                                          Map<String, PrefMeta> savedMap, Map<String, Date> remoteDates,
+                                          Map<String, PrefMeta> savedMap, DataDateResponse remoteData,
                                           SimpleDateFormat sdf, boolean isCurrent, String currentSub) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -374,7 +361,7 @@ public class PrefRefreshDialog {
             }
         }
         PrefMeta parentMeta = new PrefMeta(pi.code, pi.name, lastUpdated);
-        Date sourceUpdatedAt = remoteDates.get(pi.name);
+        Date sourceUpdatedAt = parseRemoteDate(remoteData, pi.name, null, sdf);
         boolean hasUpdate = anySaved && sourceUpdatedAt != null && parentMeta.getLastUpdated() < sourceUpdatedAt.getTime();
 
         if (pi.subs.isEmpty()) {
@@ -431,15 +418,31 @@ public class PrefRefreshDialog {
             if (meta == null) meta = new PrefMeta(pi.code, pi.name, sub.name, 0);
 
             boolean isSaved = savedMap.containsKey(key);
-            boolean subHasUpdate = isSaved && sourceUpdatedAt != null && meta.getLastUpdated() < sourceUpdatedAt.getTime();
+            Date subSourceUpdatedAt = parseRemoteDate(remoteData, pi.name, sub.name, sdf);
+            boolean subHasUpdate = isSaved && subSourceUpdatedAt != null && meta.getLastUpdated() < subSourceUpdatedAt.getTime();
             boolean isSubCurrent = isCurrent && sub.name.equals(currentSub);
 
-            subContainer.addView(buildRow(context, viewModel, meta, sdf, sourceUpdatedAt, subHasUpdate, isSaved, isSubCurrent));
+            subContainer.addView(buildRow(context, viewModel, meta, sdf, subSourceUpdatedAt, subHasUpdate, isSaved, isSubCurrent));
         }
 
         root.addView(parentRow);
         root.addView(subContainer);
         return root;
+    }
+
+    private static Date parseRemoteDate(DataDateResponse remoteData, String prefName, String subName, SimpleDateFormat sdf) {
+        if (remoteData == null) {
+            return null;
+        }
+        String lastModified = remoteData.getLastModified(prefName, subName);
+        if (lastModified == null) {
+            return null;
+        }
+        try {
+            return sdf.parse(lastModified);
+        } catch (ParseException ignored) {
+            return null;
+        }
     }
 
     private static View buildRow(Context context, MainViewModel viewModel, PrefMeta meta,
