@@ -479,9 +479,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 const lsPoi = { tags: { opening_hours: lsTag, amenity: 'post_office' } };
                 const lsStatus = calculateStatusInternal(lsPoi, now);
                 if (lsStatus.label === STATUS.OPEN.label || lsStatus.label === STATUS.EVENT_SOON.label) {
-                    return lsStatus;
+                    return { ...lsStatus, displayLabel: getPostOfficeDisplayLabel(lsPoi, lsStatus, now) };
                 }
             }
+            return { ...mainStatus, displayLabel: getPostOfficeDisplayLabel(poi, mainStatus, now) };
         }
         return mainStatus;
     }
@@ -508,6 +509,35 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!status.nextEvent) return 'データなし';
         if (todaySchedule.closed || todaySchedule.processedTimes.length === 0) return '本日の収集なし';
         return '本日の収集終了';
+    }
+
+    function getPostOfficeDisplayLabel(poi, status, now) {
+        const openingHours = poi.tags.opening_hours;
+        if (!openingHours) return '不明';
+        if (openingHours === '24/7') return '24時間営業';
+        if (status.label === STATUS.ERROR.label) return 'データ解釈エラー';
+
+        const schedule = poi._parsedSchedule;
+        if (!schedule) return '不明';
+
+        const nowParts = JapaneseHolidays.getJstParts(now);
+        const isHoliday = JapaneseHolidays.isHoliday(JapaneseHolidays.getDateKeyAtOffset(now, 0));
+        const todayKey = isHoliday ? 'PH' : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][nowParts.dayOfWeek];
+        const todaySchedule = schedule.weeklyTable[todayKey];
+        if (!todaySchedule) return isHoliday ? '祝日データなし' : '本日分のデータなし';
+        if (todaySchedule.closed) return '休業日';
+
+        for (const time of todaySchedule.processedTimes) {
+            if (nowParts.minutes >= time.start && nowParts.minutes < time.end) {
+                const closeTime = `${String(Math.floor(time.end / 60)).padStart(2, '0')}:${String(time.end % 60).padStart(2, '0')}`;
+                return `営業中（${closeTime}まで）`;
+            }
+            if (nowParts.minutes < time.start) {
+                const openTime = `${String(Math.floor(time.start / 60)).padStart(2, '0')}:${String(time.start % 60).padStart(2, '0')}`;
+                return `営業開始前（${openTime}から）`;
+            }
+        }
+        return todaySchedule.processedTimes.length === 0 ? '本日分のデータなし' : '本日は営業終了';
     }
 
     function calculateStatusInternal(poi, now) {
@@ -1004,8 +1034,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             return msg;
         } else {
-            const typeStr = (next.type === 'CLOSE') ? 'まで' : 'から';
-            return `${nextInfo.prefix} ${nextInfo.timeStr}${typeStr} (${diffStr})`;
+            return diffStr;
         }
     }
 
