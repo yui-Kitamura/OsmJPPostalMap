@@ -469,6 +469,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!now) now = new Date();
         const mainStatus = calculateStatusInternal(poi, now);
 
+        if (poi.tags.amenity === 'post_box') {
+            return { ...mainStatus, displayLabel: getPostBoxDisplayLabel(poi, mainStatus, now) };
+        }
+
         if (poi.tags.amenity === 'post_office') {
             const lsTag = poi.tags['opening_hours:limited_service'] || poi.tags['collection_times:post_office'];
             if (lsTag) {
@@ -480,6 +484,30 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         return mainStatus;
+    }
+
+    function getPostBoxDisplayLabel(poi, status, now) {
+        const collectionTimes = poi.tags.collection_times;
+        if (!collectionTimes) return '不明';
+        if (status.label === STATUS.ERROR.label || collectionTimes === '24/7') return 'データ解釈エラー';
+
+        const schedule = poi._parsedSchedule;
+        if (!schedule) return '不明';
+
+        if (status.nextEvent && status.nextEvent.dayOffset === 0) {
+            const hour = String(Math.floor(status.nextEvent.time / 60)).padStart(2, '0');
+            const minute = String(status.nextEvent.time % 60).padStart(2, '0');
+            return `次回 ${hour}:${minute}`;
+        }
+
+        const nowParts = JapaneseHolidays.getJstParts(now);
+        const isHoliday = JapaneseHolidays.isHoliday(JapaneseHolidays.getDateKeyAtOffset(now, 0));
+        const todayKey = isHoliday ? 'PH' : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][nowParts.dayOfWeek];
+        const todaySchedule = schedule.weeklyTable[todayKey];
+        if (!todaySchedule) return isHoliday ? '祝日のため不明' : '本日のデータなし';
+        if (!status.nextEvent) return 'データなし';
+        if (todaySchedule.closed || todaySchedule.processedTimes.length === 0) return '本日の収集なし';
+        return '本日の収集終了';
     }
 
     function calculateStatusInternal(poi, now) {
@@ -744,8 +772,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const status = getPoiStatus(poi, now);
         const statusEl = document.getElementById('dialog-status');
-        statusEl.innerText = status.label;
-        statusEl.style.color = status.color;
+        statusEl.innerText = status.displayLabel || status.label;
+        statusEl.style.color = status.displayLabel === 'データ解釈エラー'
+            ? STATUS.ERROR.color
+            : status.label === STATUS.UNKNOWN.label ? STATUS.CLOSED.color : status.color;
 
         const nextEventEl = document.getElementById('dialog-next-event');
         if (status.nextEvent) {
@@ -949,6 +979,7 @@ document.addEventListener('DOMContentLoaded', function() {
             let prefix = "";
             if (ev.dayOffset === 0) prefix = "本日";
             else if (ev.dayOffset === 1) prefix = "明日";
+            else if (isPostBox) prefix = `${String(evParts.day).padStart(2, '0')}日`;
             else prefix = `${evParts.month + 1}/${evParts.day}`;
             
             const timeStr = `${String(Math.floor(ev.time / 60)).padStart(2, '0')}:${String(ev.time % 60).padStart(2, '0')}`;
@@ -962,10 +993,14 @@ document.addEventListener('DOMContentLoaded', function() {
         const diffStr = (h > 0) ? `${h}時間${m}分後` : `${m}分後`;
 
         if (isPostBox) {
-            let msg = `次回 ${nextInfo.prefix} ${nextInfo.timeStr} (${diffStr})`;
+            let msg = next.dayOffset === 0 ? diffStr : `次回 ${nextInfo.prefix} ${nextInfo.timeStr} (${diffStr})`;
             if (following) {
                 const fInfo = getEventInfo(following);
-                msg += `\n逃した場合 ${fInfo.prefix} ${fInfo.timeStr}`;
+                const fDiffMinutes = Math.floor((fInfo.evTime - now) / 60000);
+                const fH = Math.floor(fDiffMinutes / 60);
+                const fM = fDiffMinutes % 60;
+                const fDiffStr = (fH > 0) ? `${fH}時間${fM}分後` : `${fM}分後`;
+                msg += `\n逃した場合 ${fInfo.prefix} ${fInfo.timeStr} (${fDiffStr})`;
             }
             return msg;
         } else {

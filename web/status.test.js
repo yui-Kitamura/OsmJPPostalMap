@@ -67,6 +67,45 @@ test('keeps weekday collection times on ordinary weekdays', () => {
     assert.equal(status.nextEvent.dayOffset, 0);
 });
 
+test('uses the App post-box label for collections within an hour and farther away', () => {
+    for (const [time, expected] of [
+        ['10:29', '次回 10:29'],
+        ['10:30', '次回 10:30'],
+        ['10:31', '次回 10:31']
+    ]) {
+        const status = getPoiStatus(postBox(`Tu ${time}`), jstDate('2027-01-19T09:30'));
+
+        assert.equal(status.displayLabel, expected, time);
+    }
+});
+
+test('uses the App post-box labels after the last collection and on a collection-free day', () => {
+    const finished = getPoiStatus(postBox('Tu 09:00,10:00; We 11:00'), jstDate('2027-01-19T10:01'));
+    assert.equal(finished.displayLabel, '本日の収集終了');
+
+    const noCollection = getPoiStatus(postBox('Mo off; Tu 10:00'), jstDate('2027-01-18T09:00'));
+    assert.equal(noCollection.displayLabel, '本日の収集なし');
+});
+
+test('uses the App post-box labels for undefined, missing, and unparseable schedules', () => {
+    const holidayUnknown = getPoiStatus(
+        postBox('Mo-Fr 10:30,12:45; Sa 11:40; Su 12:40,17:05'),
+        jstDate('2027-01-01T12:00')
+    );
+    assert.equal(holidayUnknown.displayLabel, '祝日のため不明');
+
+    const weekdayUnknown = getPoiStatus(postBox('We 12:00'), jstDate('2027-01-19T09:00'));
+    assert.equal(weekdayUnknown.displayLabel, '本日のデータなし');
+
+    assert.equal(getPoiStatus(postBox(null), jstDate('2027-01-19T09:00')).displayLabel, '不明');
+    assert.equal(getPoiStatus(postBox('invalid'), jstDate('2027-01-19T09:00')).displayLabel, 'データ解釈エラー');
+    assert.equal(getPoiStatus(postBox('Mo-Su off; PH off'), jstDate('2027-01-19T09:00')).displayLabel, 'データなし');
+
+    const alwaysOpen = getPoiStatus(postBox('24/7'), jstDate('2027-01-19T09:00'));
+    assert.equal(alwaysOpen.displayLabel, 'データ解釈エラー');
+    assert.equal(alwaysOpen.label, STATUS.OPEN.label);
+});
+
 test('formats next-day event dates and countdowns using JST', () => {
     const message = formatNextEvent(
         { time: 11 * 60 + 40, dayOffset: 1, type: 'COLLECTION' },
@@ -76,6 +115,28 @@ test('formats next-day event dates and countdowns using JST', () => {
     );
 
     assert.equal(message, '次回 明日 11:40 (11時間41分後)');
+});
+
+test('shows only the remaining time for today and retains the missed-collection details', () => {
+    const message = formatNextEvent(
+        { time: 10 * 60 + 30, dayOffset: 0, type: 'COLLECTION' },
+        { time: 11 * 60, dayOffset: 0, type: 'COLLECTION' },
+        true,
+        jstDate('2027-01-19T09:30')
+    );
+
+    assert.equal(message, '1時間0分後\n逃した場合 本日 11:00 (1時間30分後)');
+});
+
+test('formats post-box events after tomorrow using the App day-of-month labels', () => {
+    const message = formatNextEvent(
+        { time: 11 * 60 + 40, dayOffset: 2, type: 'COLLECTION' },
+        { time: 11 * 60 + 40, dayOffset: 3, type: 'COLLECTION' },
+        true,
+        jstDate('2027-01-19T10:00')
+    );
+
+    assert.equal(message, '次回 21日 11:40 (49時間40分後)\n逃した場合 22日 11:40 (73時間40分後)');
 });
 
 test('reports an undefined PH schedule as unknown instead of using the weekday', () => {
