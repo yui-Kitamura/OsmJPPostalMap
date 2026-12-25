@@ -59,10 +59,10 @@ const { getPoiStatus, STATUS } = vm.runInNewContext([
     section('    function getPoiStatus(', '    // --- 4. UI Events & Animation ---'),
     section('    const DAY_LABELS =', '    function formatNextEvent('),
     '({ getPoiStatus, STATUS })'
-].join('\n'));
+].join('\n'), { JapaneseHolidays: require('./japanese-holidays.js') });
 
 test('includes actual parsed collections 59, 60, and 61 minutes away', () => {
-    const now = new Date(2026, 6, 21, 10, 0);
+    const now = new Date('2026-07-21T10:00:00+09:00');
     for (const [time, expectedStatus] of [
         ['10:59', STATUS.EVENT_SOON],
         ['11:00', STATUS.EVENT_SOON],
@@ -77,7 +77,7 @@ test('includes actual parsed collections 59, 60, and 61 minutes away', () => {
 });
 
 test('excludes actual parsed finished, off, missing, invalid, and tomorrow-only collections', () => {
-    const now = new Date(2026, 6, 21, 10, 0);
+    const now = new Date('2026-07-21T10:00:00+09:00');
     for (const collectionTimes of ['Tu 09:00; We 11:01', 'Tu off; We 11:01', '', 'invalid', 'We 11:01']) {
         const postBox = { tags: { amenity: 'post_box', collection_times: collectionTimes } };
         assert.equal(isOpenForFilter(postBox, getPoiStatus(postBox, now), STATUS), false, collectionTimes);
@@ -85,7 +85,7 @@ test('excludes actual parsed finished, off, missing, invalid, and tomorrow-only 
 });
 
 test('preserves actual parsed post office and limited-service opening filters', () => {
-    const now = new Date(2026, 6, 21, 10, 0);
+    const now = new Date('2026-07-21T10:00:00+09:00');
     for (const [openingHours, limitedService, expected] of [
         ['Tu 11:01-17:00', undefined, false],
         ['Tu 09:00-17:00', undefined, true],

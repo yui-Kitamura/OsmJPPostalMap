@@ -2,15 +2,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
+const JapaneseHolidays = require('./japanese-holidays.js');
 
 const script = fs.readFileSync(require.resolve('./script.js'), 'utf8');
 const start = script.indexOf('    function renderWeeklyTable(');
 const end = script.indexOf('    // --- 5. Search Logic ---', start);
 assert.ok(start >= 0 && end > start);
-const sandbox = { document: null };
+JapaneseHolidays.setCalendar({ '2027-01-01': '元日' });
+const sandbox = {
+    document: null,
+    JapaneseHolidays
+};
 const renderWeeklyTable = vm.runInNewContext(`${script.slice(start, end)}\nrenderWeeklyTable`, sandbox);
 
-function render(schedule) {
+function renderTable(schedule, now) {
     const table = {
         rows: [],
         set innerHTML(value) {
@@ -36,8 +41,12 @@ function render(schedule) {
     };
 
     sandbox.document = document;
-    renderWeeklyTable(table, schedule, false);
-    return table.rows.map(row => row.children.map(cell => cell.textContent));
+    renderWeeklyTable(table, schedule, false, now);
+    return table;
+}
+
+function render(schedule, now) {
+    return renderTable(schedule, now).rows.map(row => row.children.map(cell => cell.textContent));
 }
 
 test('keeps Sunday and public holiday together when their schedules match', () => {
@@ -117,4 +126,23 @@ test('keeps Sunday and public holiday together when both schedules are missing',
     } });
 
     assert.deepEqual(rows.slice(-1), [['日祝', '不明']]);
+});
+
+test('highlights the public holiday row instead of the weekday row', () => {
+    const table = renderTable({ weeklyTable: {
+        Mo: { times: ['09:00-17:00'], closed: false },
+        Tu: { times: ['09:00-17:00'], closed: false },
+        We: { times: ['09:00-17:00'], closed: false },
+        Th: { times: ['09:00-17:00'], closed: false },
+        Fr: { times: ['09:00-17:00'], closed: false },
+        Sa: { times: [], closed: true },
+        Su: { times: ['09:00-12:00'], closed: false },
+        PH: { times: ['11:00-13:00'], closed: false }
+    } }, new Date('2027-01-01T12:00:00+09:00'));
+    const holidayRow = table.rows.find(row => row.children[0].textContent === '祝日');
+    const weekdayRow = table.rows.find(row => row.children[0].textContent === '平日');
+
+    assert.equal(holidayRow.children[0].style.fontWeight, 'bold');
+    assert.equal(holidayRow.children[1].style.fontWeight, 'bold');
+    assert.equal(weekdayRow.children[0].style.fontWeight, undefined);
 });
