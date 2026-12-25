@@ -1,5 +1,5 @@
 (function(root) {
-    const HOLIDAY_DATA_URL = 'https://holidays-jp.github.io/api/v1/date.json';
+    const HOLIDAY_DATA_URL = 'https://yui-kitamura.github.io/OsmJpPostalMapDataSource/master/holidays.json';
     const JST_OFFSET = 9 * 60 * 60 * 1000;
     let holidayDates = null;
 

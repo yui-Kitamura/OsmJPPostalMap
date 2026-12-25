@@ -40,7 +40,7 @@ test('checks current and future dates with the loaded holiday calendar', () => {
 
 test('loads holiday dates from a successful JSON response', async () => {
     const loaded = await japaneseHolidays.load(async url => {
-        assert.equal(url, 'https://holidays-jp.github.io/api/v1/date.json');
+        assert.equal(url, 'https://yui-kitamura.github.io/OsmJpPostalMapDataSource/master/holidays.json');
         return { ok: true, json: async () => ({ '2027-01-01': '元日' }) };
     });
 

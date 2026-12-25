@@ -17,7 +17,7 @@ public class SimpleScheduleParserTest {
     @BeforeAll
     static void waitHolidays() throws InterruptedException {
         int retry = 0;
-        while (!JpPostalUtil.isHolidaysLoaded() && retry < 5) {
+        while (!JpPostalUtil.isHolidaysLoaded() && retry < 100) {
             Thread.sleep(100);
             retry++;
         }
