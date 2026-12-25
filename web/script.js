@@ -394,8 +394,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (isPostBox) {
                 // Post Box Ring
                 if (status.label === STATUS.EVENT_SOON.label && status.nextEvent && status.nextEvent.dayOffset === 0) {
-                    const now = new Date();
-                    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+                    const nowMinutes = JapaneseHolidays.getJstParts(new Date()).minutes;
                     const remaining = status.nextEvent.time - nowMinutes;
                     const ratio = Math.max(0, Math.min(1, remaining / 60));
                     const fullLen = 2 * Math.PI * 14;
@@ -424,8 +423,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 // Post Office Ring
                 if (status.label === STATUS.EVENT_SOON.label && status.nextEvent && status.nextEvent.dayOffset === 0 && status.nextEvent.type === 'CLOSE') {
-                    const now = new Date();
-                    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+                    const nowMinutes = JapaneseHolidays.getJstParts(new Date()).minutes;
                     const remaining = status.nextEvent.time - nowMinutes;
                     const ratio = Math.max(0, Math.min(1, remaining / 60));
                     const fullLen = 28 * 4;
@@ -487,8 +485,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function calculateStatusInternal(poi, now) {
         if (!now) now = new Date();
         const tags = poi.tags;
-        const nowMinutes = now.getHours() * 60 + now.getMinutes();
-        const todayIdx = now.getDay();
+        const nowParts = JapaneseHolidays.getJstParts(now);
+        const nowMinutes = nowParts.minutes;
+        const todayIdx = nowParts.dayOfWeek;
         const revDayMap = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
         const isPostBox = tags.amenity === 'post_box';
@@ -518,8 +517,14 @@ document.addEventListener('DOMContentLoaded', function() {
         // Search for events in the next 7 days
         for (let i = 0; i < 7; i++) {
             const currentDayIdx = (todayIdx + i) % 7;
-            const currentDayKey = revDayMap[currentDayIdx];
+            const isHoliday = JapaneseHolidays.isHoliday(JapaneseHolidays.getDateKeyAtOffset(now, i));
+            const currentDayKey = isHoliday ? 'PH' : revDayMap[currentDayIdx];
             const daySchedule = weeklyTable[currentDayKey];
+
+            if (isHoliday && !daySchedule) {
+                if (!nextEvent) return { ...STATUS.UNKNOWN, nextEvent: null, followingEvent: null };
+                break;
+            }
 
             if (daySchedule && !daySchedule.closed && daySchedule.processedTimes && daySchedule.processedTimes.length > 0) {
                 const times = daySchedule.processedTimes;
@@ -603,11 +608,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // --- 4. UI Events & Animation ---
     function updateClockIcon() {
         const now = new Date();
+        const nowParts = JapaneseHolidays.getJstParts(now);
         const dayLabels = ['日', '月', '火', '水', '木', '金', '土'];
-        const dayText = dayLabels[now.getDay()];
+        const dayText = dayLabels[nowParts.dayOfWeek];
         
-        const hours = now.getHours() % 12;
-        const minutes = now.getMinutes();
+        const hours = Math.floor(nowParts.minutes / 60) % 12;
+        const minutes = nowParts.minutes % 60;
         
         const hourDeg = (hours + minutes / 60) * 30;
         const minDeg = minutes * 6;
@@ -628,8 +634,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (searchHour) searchHour.setAttribute('transform', `rotate(${hourDeg} 24 24)`);
         if (searchMin) searchMin.setAttribute('transform', `rotate(${minDeg} 24 24)`);
 
-        const today = now.getDay();
-        const color = (today === 0) ? 'red' : (today === 6 ? 'blue' : 'black');
+        const color = (nowParts.dayOfWeek === 0 || JapaneseHolidays.isHoliday(JapaneseHolidays.getDateKeyAtOffset(now, 0)))
+            ? 'red' : (nowParts.dayOfWeek === 6 ? 'blue' : 'black');
         if (mainLabel) mainLabel.setAttribute('fill', color);
         if (searchLabel) searchLabel.setAttribute('fill', color);
     }
@@ -722,6 +728,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function showPoiDetails(poi) {
         const tags = poi.tags;
         const isPostBox = tags.amenity === 'post_box';
+        const now = new Date();
         const titleElement = document.getElementById('dialog-title');
         if (isPostBox) {
             titleElement.textContent = '郵便ポスト';
@@ -735,14 +742,14 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             titleElement.textContent = tags.name || '郵便局';
         }
-        const status = getPoiStatus(poi, new Date());
+        const status = getPoiStatus(poi, now);
         const statusEl = document.getElementById('dialog-status');
         statusEl.innerText = status.label;
         statusEl.style.color = status.color;
 
         const nextEventEl = document.getElementById('dialog-next-event');
         if (status.nextEvent) {
-            nextEventEl.innerText = formatNextEvent(status.nextEvent, status.followingEvent, isPostBox);
+            nextEventEl.innerText = formatNextEvent(status.nextEvent, status.followingEvent, isPostBox, now);
             nextEventEl.classList.remove('hidden');
         } else {
             nextEventEl.classList.add('hidden');
@@ -762,14 +769,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const table = document.getElementById('dialog-weekly-table');
         const schedule = parseFullSchedule(poi);
-        renderWeeklyTable(table, schedule, isPostBox);
+        renderWeeklyTable(table, schedule, isPostBox, now);
 
         const limitedLayout = document.getElementById('dialog-limited-service-layout');
         const lsTime = tags['opening_hours:limited_service'] || tags['collection_times:post_office'];
         if (lsTime) {
             limitedLayout.classList.remove('hidden');
             const lsSchedule = parseFullSchedule({ tags: { opening_hours: lsTime, amenity: 'post_office' } });
-            renderWeeklyTable(document.getElementById('dialog-limited-service-weekly-table'), lsSchedule, false);
+            renderWeeklyTable(document.getElementById('dialog-limited-service-weekly-table'), lsSchedule, false, now);
             document.getElementById('dialog-limited-service-status').innerText = 'あり';
         } else {
             limitedLayout.classList.add('hidden');
@@ -934,18 +941,15 @@ document.addEventListener('DOMContentLoaded', function() {
         return { closed: false, times: times, processedTimes: processedTimes };
     }
 
-    function formatNextEvent(next, following, isPostBox) {
-        const now = new Date();
-        
+    function formatNextEvent(next, following, isPostBox, now = new Date()) {
         const getEventInfo = (ev) => {
-            const evTime = new Date(now);
-            evTime.setHours(Math.floor(ev.time / 60), ev.time % 60, 0, 0);
-            evTime.setDate(now.getDate() + ev.dayOffset);
+            const evTime = JapaneseHolidays.getJstDateTime(now, ev.dayOffset, ev.time);
+            const evParts = JapaneseHolidays.getJstParts(evTime);
             
             let prefix = "";
             if (ev.dayOffset === 0) prefix = "本日";
             else if (ev.dayOffset === 1) prefix = "明日";
-            else prefix = `${evTime.getMonth() + 1}/${evTime.getDate()}`;
+            else prefix = `${evParts.month + 1}/${evParts.day}`;
             
             const timeStr = `${String(Math.floor(ev.time / 60)).padStart(2, '0')}:${String(ev.time % 60).padStart(2, '0')}`;
             return { prefix, timeStr, evTime };
@@ -970,7 +974,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function renderWeeklyTable(table, schedule, isPostBox) {
+    function renderWeeklyTable(table, schedule, isPostBox, now = new Date()) {
         table.innerHTML = '';
         if (!schedule || !schedule.weeklyTable) return;
         const weeklyTable = schedule.weeklyTable;
@@ -1005,10 +1009,10 @@ document.addEventListener('DOMContentLoaded', function() {
             groups.push({ label: '祝日', days: ['PH'] });
         }
 
-        const now = new Date();
-        const currentDayIdx = now.getDay();
+        const nowParts = JapaneseHolidays.getJstParts(now);
         const dayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-        const currentLabel = dayLabels[currentDayIdx];
+        const currentLabel = JapaneseHolidays.isHoliday(JapaneseHolidays.getDateKeyAtOffset(now, 0))
+            ? 'PH' : dayLabels[nowParts.dayOfWeek];
 
         groups.forEach(group => {
             const tr = document.createElement('tr');
@@ -1223,4 +1227,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Start ---
     init();
+    JapaneseHolidays.load(fetch).then(loaded => {
+        if (!loaded) console.warn('Failed to load Japanese holidays; using weekday schedules');
+        updateClockIcon();
+        requestUpdateMarkers();
+    });
 });
